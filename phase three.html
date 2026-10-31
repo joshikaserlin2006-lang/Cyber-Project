@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Guided Incident Response Workflow - Cybernetics PoC</title>
+    <style>
+        :root {
+            --primary: #1e3a8a;
+            --secondary: #3b82f6;
+            --background: #f8fafc;
+            --surface: #ffffff;
+            --text: #1e293b;
+            --border: #cbd5e1;
+            --danger: #dc2626;
+            --success: #16a34a;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--background);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: var(--surface);
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        }
+
+        h1 {
+            color: var(--primary);
+            font-size: 24px;
+            margin-bottom: 5px;
+        }
+
+        .subtitle {
+            color: #64748b;
+            font-size: 14px;
+            margin-bottom: 25px;
+        }
+
+        .section {
+            margin-bottom: 25px;
+        }
+
+        label {
+            font-weight: 600;
+            display: block;
+            margin-bottom: 8px;
+        }
+
+        select,
+        button {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-size: 16px;
+            box-sizing: border-box;
+        }
+
+        select {
+            background: #fff;
+            margin-bottom: 15px;
+        }
+
+        .message-box {
+            background: #f1f5f9;
+            padding: 15px;
+            border-left: 4px solid var(--secondary);
+            border-radius: 4px;
+            margin-bottom: 20px;
+            font-family: monospace;
+            white-space: pre-wrap;
+        }
+
+        .checklist {
+            background: #fff;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+
+        .checklist label {
+            font-weight: normal;
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+            cursor: pointer;
+        }
+
+        .checklist input {
+            margin-right: 12px;
+            width: 18px;
+            height: 18px;
+        }
+
+        button.primary-btn {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            transition: background 0.2s;
+        }
+
+        button.primary-btn:hover {
+            background-color: #1e40af;
+        }
+
+        .result-card {
+            display: none;
+            margin-top: 25px;
+            padding: 20px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+        }
+
+        .risk-high {
+            background-color: #fef2f2;
+            border-color: #fca5a5;
+            color: #991b1b;
+        }
+
+        .risk-medium {
+            background-color: #fffbeb;
+            border-color: #fde68a;
+            color: #92400e;
+        }
+
+        .risk-low {
+            background-color: #f0fdf4;
+            border-color: #bbf7d0;
+            color: #166534;
+        }
+
+        .fallback-notice {
+            font-size: 13px;
+            color: #64748b;
+            margin-top: 10px;
+            font-style: italic;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+        <h1>Guided Incident Response Workflow</h1>
+        <div class="subtitle">Team Cybernetics | Phase 3 Proof of Concept (PoC)</div>
+
+        <!-- Step 1: Select Scenario -->
+        <div class="section">
+            <label for="scenarioSelect">1. Select a Synthetic Test Scenario:</label>
+            <select id="scenarioSelect" onchange="loadScenario()">
+                <option value="">-- Choose a suspicious message --</option>
+                <option value="1">Scenario 1: Urgent Bank Account Verification (Phishing)</option>
+                <option value="2">Scenario 2: HR Policy Update Attachment (Malware Risk)</option>
+                <option value="3">Scenario 3: Internal IT Password Reset Notification</option>
+            </select>
+        </div>
+
+        <!-- Display Message Content -->
+        <div class="section">
+            <label>Message Content Preview:</label>
+            <div id="messageContent" class="message-box">Select a scenario above to view the message details.</div>
+        </div>
+
+        <!-- Step 2: Guided Warning Sign Checks -->
+        <div class="section">
+            <label>2. Guided Warning-Sign Checklist:</label>
+            <div class="checklist">
+                <label><input type="checkbox" id="check1"> Sender domain looks suspicious or mismatched (e.g.,
+                    support@bank-update-secure.com)</label>
+                <label><input type="checkbox" id="check2"> Uses urgent, threatening, or coercive language ("Action
+                    required immediately")</label>
+                <label><input type="checkbox" id="check3"> Contains unexpected or executable attachments (.zip, .exe,
+                    macro-enabled docs)</label>
+                <label><input type="checkbox" id="check4"> Generic greeting or unusual formatting for internal
+                    communication</label>
+            </div>
+        </div>
+
+        <!-- Action Button -->
+        <button class="primary-btn" onclick="assessIncident()">Assess Risk & Get Recommendation</button>
+
+        <!-- Step 3: Risk Assessment & Response Guidance -->
+        <div id="resultCard" class="result-card">
+            <h3 id="resultTitle" style="margin-top:0;"></h3>
+            <p id="resultGuidance"></p>
+            <div id="fallbackNotice" class="fallback-notice"></div>
+        </div>
+    </div>
+
+    <script>
+        const scenarios = {
+            "1": {
+                text: "From: alert@secure-bank-verify.com\nSubject: URGENT: Your account will be suspended!\nDear Customer, click the link below immediately to verify your credentials or your account will be locked within 24 hours.",
+                signs: [true, true, false, true]
+            },
+            "2": {
+                text: "From: hr-updates@company-internal-hr.net\nSubject: Mandatory Policy Update\nPlease review the attached updated employee handbook (Policy_Update_2026.zip) and execute the setup file to confirm acknowledgment.",
+                signs: [true, true, true, false]
+            },
+            "3": {
+                text: "From: support@company.com\nSubject: Routine System Maintenance\nHi Team, scheduled maintenance will occur tonight at 10 PM. No action is required from employees.",
+                signs: [false, false, false, false]
+            }
+        };
+
+        function loadScenario() {
+            const val = document.getElementById('scenarioSelect').value;
+            const msgBox = document.getElementById('messageContent');
+            document.getElementById('resultCard').style.display = 'none';
+
+            if (scenarios[val]) {
+                msgBox.textContent = scenarios[val].text;
+                // Pre-check checkboxes based on scenario preset for convenience
+                const expectedSigns = scenarios[val].signs;
+                document.getElementById('check1').checked = expectedSigns[0];
+                document.getElementById('check2').checked = expectedSigns[1];
+                document.getElementById('check3').checked = expectedSigns[2];
+                document.getElementById('check4').checked = expectedSigns[3];
+            } else {
+                msgBox.textContent = "Select a scenario above to view the message details.";
+                document.getElementById('check1').checked = false;
+                document.getElementById('check2').checked = false;
+                document.getElementById('check3').checked = false;
+                document.getElementById('check4').checked = false;
+            }
+        }
+
+        function assessIncident() {
+            const c1 = document.getElementById('check1').checked;
+            const c2 = document.getElementById('check2').checked;
+            const c3 = document.getElementById('check3').checked;
+            const c4 = document.getElementById('check4').checked;
+
+            const checkedCount = [c1, c2, c3, c4].filter(Boolean).length;
+            const resultCard = document.getElementById('resultCard');
+            const resultTitle = document.getElementById('resultTitle');
+            const resultGuidance = document.getElementById('resultGuidance');
+            const fallbackNotice = document.getElementById('fallbackNotice');
+
+            resultCard.style.display = 'block';
+
+            if (checkedCount >= 3 || c3) {
+                resultCard.className = "result-card risk-high";
+                resultTitle.textContent = "Risk Assessment: HIGH RISK (Potential Phishing / Malware)";
+                resultGuidance.textContent = "Recommended Action: Do not click any links, do not download or open attachments, and do not reply. Isolate the message and immediately report it to authorized IT personnel.";
+            } else if (checkedCount >= 1) {
+                resultCard.className = "result-card risk-medium";
+                resultTitle.textContent = "Risk Assessment: MEDIUM RISK (Ambiguous / Suspicious)";
+                resultGuidance.textContent = "Recommended Action: Verify the sender through an independent official channel (e.g., direct phone call or internal chat). Do not interact with links until confirmed safe.";
+            } else {
+                resultCard.className = "result-card risk-low";
+                resultTitle.textContent = "Risk Assessment: LOW RISK / LIKELY LEGITIMATE";
+                resultGuidance.textContent = "Recommended Action: Message appears consistent with standard communication. Proceed with normal handling.";
+            }
+
+            fallbackNotice.textContent = "Safe Fallback: If evidence is insufficient or uncertain, advise the user not to interact with the message and to report it for professional review.";
+        }
+    </script>
+
+</body>
+
+</html>
